@@ -1,35 +1,31 @@
 import OMAStatements.S_mo_239355
 
 theorem OMA.solution : type_of% @OMA.S_mo_239355.main := by
-  classical
   constructor
-  · intro X R h
-    obtain ⟨m, hm, hmin⟩ := Nat.findX (p := fun m => ∃ n : ℕ, (R n).card = m)
-      ⟨(R 0).card, 0, rfl⟩
-    obtain ⟨i, hi⟩ := hm
-    refine ⟨i, fun j hj => ?_⟩
-    apply Finset.eq_of_subset_of_card_le (h hj)
-    have hn : ¬ (R j).card < m := fun hlt => hmin _ hlt ⟨j,rfl⟩
-    omega
+  · intro X R hR
+    refine ⟨Function.argmin (fun j => (R j).card), fun j hj => ?_⟩
+    exact Finset.eq_of_subset_of_card_le (hR hj)
+      (Function.argmin_le (fun j => (R j).card) j)
   · intro k
-    let diag := (Finset.univ : Finset (Fin 2 × Fin 2)).filter fun p => p.1=p.2
-    let R n := if n ≤ k then Finset.univ else diag
-    refine ⟨R, ?_, ?_, fun j hj => if_pos hj, ?_⟩
-    · intro i j hij
-      by_cases hi : i ≤ k
-      · simp [R,hi]
-      · have hj : ¬ j ≤ k := fun h => hi (hij.trans h)
-        simp [R,hi,hj]
-    · intro n
+    refine ⟨fun n => if n ≤ k then Finset.univ
+      else Finset.univ.filter (fun p : Fin 2 × Fin 2 => p.1 = p.2), ?_, ?_, ?_, ?_⟩
+    · intro n m hnm
+      dsimp only
       by_cases hn : n ≤ k
-      · simp only [R, if_pos hn, Finset.mem_univ]
+      · rw [if_pos hn]
+        exact Finset.subset_univ _
+      · have hm : ¬ m ≤ k := by omega
+        rw [if_neg hn, if_neg hm]
+    · intro n
+      dsimp only
+      by_cases hn : n ≤ k
+      · simp only [if_pos hn, Finset.mem_univ]
         exact ⟨fun _ => trivial, fun _ => trivial, fun _ _ => trivial⟩
-      · simp only [R, if_neg hn, diag, Finset.mem_filter, Finset.mem_univ, true_and]
-        exact ⟨fun _ => rfl, Eq.symm, Eq.trans⟩
-    · have hk : ¬ k+1 ≤ k := by omega
-      have hx : ((0,1) : Fin 2 × Fin 2) ∉ diag := by simp [diag]
-      intro h
-      apply hx
-      have h' : diag = Finset.univ := by simpa [R,hk] using h
-      rw [h']
-      exact Finset.mem_univ _
+      · simp only [if_neg hn, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨fun _ => rfl, fun h => h.symm, fun h1 h2 => h1.trans h2⟩
+    · intro j hj
+      dsimp only
+      rw [if_pos hj]
+    · dsimp only
+      rw [if_neg (by omega)]
+      decide

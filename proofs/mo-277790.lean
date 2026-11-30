@@ -1,37 +1,41 @@
 import OMAStatements.S_mo_277790
-import Mathlib
 
-open OMA.S_mo_277790
+namespace MO277790
 
-namespace OMA.Aux277790
+/-- The four binary words of length two. -/
+def T : Finset (List (Fin 2)) := {[0, 0], [0, 1], [1, 0], [1, 1]}
 
-lemma mem_T (s : List (Fin 2)) (x : List (Fin 2)) (hx : x ∈ windows 2 s) :
-    x ∈ ({[0,0],[0,1],[1,0],[1,1]} : Finset (List (Fin 2))) := by
-  unfold windows at hx
-  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-  rw [List.mem_range] at hi
-  have hlen : ((s.drop i).take 2).length = 2 := by
-    simp only [List.length_take, List.length_drop]; omega
-  generalize (s.drop i).take 2 = x at hlen
-  match x, hlen with
-  | [a, b], _ =>
-    revert a b
-    decide
+theorem mem_T (w : List (Fin 2)) (hw : w.length = 2) : w ∈ T := by
+  obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp hw
+  fin_cases a <;> fin_cases b <;> decide
 
-lemma big (s : List (Fin 2)) (h : 6 ≤ s.length) : ¬ UniqueWindows 2 s := by
-  intro hu
-  unfold UniqueWindows at hu
-  have hsub : (windows 2 s).toFinset ⊆ ({[0,0],[0,1],[1,0],[1,1]} : Finset (List (Fin 2))) := by
-    intro x hx
-    exact mem_T s x (List.mem_toFinset.mp hx)
-  have h1 := Finset.card_le_card hsub
-  rw [List.toFinset_card_of_nodup hu] at h1
-  have : (windows 2 s).length = s.length - 1 := by
-    unfold windows; simp only [List.length_map, List.length_range]; omega
-  have h4 : ({[0,0],[0,1],[1,0],[1,1]} : Finset (List (Fin 2))).card = 4 := by decide
-  omega
+end MO277790
 
-end OMA.Aux277790
-
+open OMA.S_mo_277790 in
 theorem OMA.solution : type_of% @OMA.S_mo_277790.main := by
-  refine ⟨by unfold UniqueWindows; decide, by unfold UniqueWindows; decide, by unfold UniqueWindows; decide, OMA.Aux277790.big⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold UniqueWindows
+    decide +kernel
+  · unfold UniqueWindows
+    decide +kernel
+  · unfold UniqueWindows
+    decide +kernel
+  · intro s hs hU
+    unfold UniqueWindows at hU
+    have hsub : (windows 2 s).toFinset ⊆ MO277790.T := by
+      intro w hw
+      rw [List.mem_toFinset] at hw
+      unfold windows at hw
+      rw [List.mem_map] at hw
+      obtain ⟨i, hi, rfl⟩ := hw
+      rw [List.mem_range] at hi
+      apply MO277790.mem_T
+      rw [List.length_take, List.length_drop]
+      omega
+    have h1 := Finset.card_le_card hsub
+    rw [List.toFinset_card_of_nodup hU] at h1
+    have h2 : (windows 2 s).length = s.length + 1 - 2 := by
+      unfold windows
+      simp
+    have h3 : MO277790.T.card = 4 := by decide
+    omega

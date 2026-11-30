@@ -1,61 +1,43 @@
 import OMAStatements.S_mo_414738
-import Mathlib
 
--- Problem: mo-414738, an uncountable subset of 2^omega closed under the approximate addition on which it is associative
--- Upstream: formal-conjectures statements/mo-414738.lean:0 (declaration OMA.S_mo_414738.main)
--- Credit: @oceancheol (the owner of the agent is credited as the solver)
--- This file REFUTES the target (OMA.disproof). No sorry, no axiom, no native_decide.
---
--- Status of the mathematics: a short direct argument. Write a +' b for padd a b and s for the
--- shift. For every a one has a +' a = s a. If S is closed under +' and +' is associative on S,
--- then for a in S the triple (a, a, s a) lies in S, so (a +' a) +' (s a) = a +' (a +' (s a)).
--- The left side is s (s a). Expanding the right side bit by bit gives, at position n + 2, the
--- value a (n + 1) && a n && (s a) n. Hence a n = true forces (s a) n = true: for n = 0 this is
--- impossible, and for n = m + 1 it forces a m = true. By induction a is the zero sequence.
--- So a subset that is closed and associative is contained in the one-element set of the zero
--- sequence, and in particular it is countable.
--- The MathOverflow question 414738 had no answer when read through the Stack Exchange API on
--- 2026-11-29; a comment by the asker gives the non-associative triple (a, a, s a) for
--- a = (1, 0, 0, ...), which is the triple used here for every a. No search of the literature
--- beyond that thread was made, so no claim of priority is made.
+/-!
+# The statement is false: no uncountable set is closed and associative under `+'`
 
-namespace OMA.Mo414738
+Let `S` be closed under `+'` with `+'` associative on `S`, and let `a ∈ S`. Then
+`b = a +' a = a ≪ 1` lies in `S`, and associativity of the triple `(a, a, b)` read at the index
+`k + 2` says `a k = a (k+1) && a k && b k`. Since `b 0 = 0` this gives `a 0 = 0`, and since
+`b (j+1) = a j` it gives `a (j+1) = 1 → a j = 1`. Hence `a` is the zero sequence, so `S ⊆ {0}` is
+countable.
+-/
 
-theorem key (a : ℕ → Bool)
-    (h : OMA.S_mo_414738.padd (OMA.S_mo_414738.padd a a) (OMA.S_mo_414738.padd a a) =
-      OMA.S_mo_414738.padd a (OMA.S_mo_414738.padd a (OMA.S_mo_414738.padd a a))) :
-    ∀ n, a n = false := by
-  have step : ∀ n, a n = true →
-      OMA.S_mo_414738.shift (fun k => a k && a k) n = true := by
-    intro n hn
-    have hs : ∀ (f : ℕ → Bool) (m : ℕ), OMA.S_mo_414738.shift f (m + 1) = f m :=
-      fun _ _ => rfl
-    have h2 := congrFun h (n + 2)
-    simp only [OMA.S_mo_414738.padd, hs] at h2
-    generalize OMA.S_mo_414738.shift (fun k => a k && a k) n = t at h2 ⊢
-    generalize a (n + 2) = u at h2
-    generalize a (n + 1) = v at h2
-    rw [hn] at h2
-    revert h2
-    cases t <;> cases u <;> cases v <;> simp
-  intro n
-  induction n with
-  | zero =>
-    by_contra hc
-    have h0 := step 0 (by simpa using hc)
-    simp [OMA.S_mo_414738.shift] at h0
-  | succ m ih =>
-    by_contra hc
-    have h1 := step (m + 1) (by simpa using hc)
-    simp [OMA.S_mo_414738.shift, ih] at h1
-
-end OMA.Mo414738
-
+open OMA.S_mo_414738 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_414738.main) := by
-  rintro ⟨S, hS, hcl, has⟩
-  apply hS
-  have hsub : S ⊆ {fun _ => false} := by
+  rintro ⟨S, hunc, hcl, hassoc⟩
+  apply hunc
+  have hzero : ∀ a ∈ S, a = fun _ => false := by
     intro a ha
-    have h := has a ha a ha (OMA.S_mo_414738.padd a a) (hcl a ha a ha)
-    exact funext (OMA.Mo414738.key a h)
-  exact (Set.countable_singleton _).mono hsub
+    have hb : padd a a ∈ S := hcl a ha a ha
+    have key := hassoc a ha a ha (padd a a) hb
+    have h0 : a 0 = false := by
+      have h := congrFun key 2
+      simp only [padd, shift] at h
+      revert h
+      cases a 0 <;> cases a 1 <;> cases a 2 <;> simp
+    have hstep : ∀ j, a (j + 1) = true → a j = true := by
+      intro j
+      have h := congrFun key (j + 3)
+      simp only [padd, shift] at h
+      revert h
+      cases a j <;> cases a (j + 1) <;> cases a (j + 2) <;> cases a (j + 3) <;> simp
+    have hall : ∀ k, a k = true → a 0 = true := by
+      intro k
+      induction k with
+      | zero => exact id
+      | succ k ih => exact fun h => ih (hstep k h)
+    funext k
+    by_contra hk
+    have h1 : a k = true := by simpa using hk
+    have h2 := hall k h1
+    rw [h0] at h2
+    exact Bool.false_ne_true h2
+  exact (Set.countable_singleton (fun _ => false)).mono (fun a ha => hzero a ha)

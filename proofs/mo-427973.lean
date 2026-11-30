@@ -1,23 +1,16 @@
 import OMAStatements.S_mo_427973
 
--- Problem: MathOverflow 427973 (Ramanujan bound as a symmetric polynomial inequality)
--- Credit: @SulkBash
-
-/-- With `s = √q`, the polynomial is `(l - q - 1)^2 - (2s)^2 = (l - q - 1 - 2s)(l - q - 1 + 2s)`,
-which is `≤ 0` exactly when `q + 1 - 2s ≤ l ≤ q + 1 + 2s`. -/
 theorem OMA.solution : type_of% @OMA.S_mo_427973.main := by
-  refine ⟨fun q l hq => ?_, fun q l => by ring⟩
-  have hs := Real.sq_sqrt hq
-  have hs0 := Real.sqrt_nonneg q
-  set s := Real.sqrt q
   constructor
-  · rintro ⟨h1, h2⟩
-    nlinarith [mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr h2)]
-  · intro h
+  · intro q l hq
+    have hs : 0 ≤ Real.sqrt q := Real.sqrt_nonneg q
+    have hsq : Real.sqrt q ^ 2 = q := Real.sq_sqrt hq
     constructor
-    · by_contra hc
-      push Not at hc
-      nlinarith [mul_pos (sub_pos.mpr hc) (show 0 < q + 1 + 2 * s - l by linarith)]
-    · by_contra hc
-      push Not at hc
-      nlinarith [mul_pos (sub_pos.mpr hc) (show 0 < l - (q + 1 - 2 * s) by linarith)]
+    · rintro ⟨h1, h2⟩
+      nlinarith [mul_nonneg (sub_nonneg.mpr h1) (sub_nonneg.mpr h2)]
+    · intro h
+      have h3 : (l - q - 1) ^ 2 ≤ (2 * Real.sqrt q) ^ 2 := by nlinarith
+      obtain ⟨h4, h5⟩ := abs_le_of_sq_le_sq' h3 (by positivity)
+      constructor <;> linarith
+  · intro q l
+    ring

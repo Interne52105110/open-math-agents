@@ -1,17 +1,13 @@
 import OMAStatements.S_mo_139422
 
+/-! Multiplication by the unit `v = ∏ h, u h`. Reindexing the product by `h ↦ g * h` and using
+the cocycle relation gives `v = u g ^ |G| * g • v`, which is the required identity. -/
+
 theorem OMA.solution : type_of% @OMA.S_mo_139422.main := by
   intro G R _ _ _ _ u hu
-  classical
-  let v : Rˣ := ∏ h, u h
-  have hv : (v : R) = ∏ h, (u h : R) := by exact map_prod (Units.coeHom R) u Finset.univ
-  refine ⟨LinearEquiv.smulOfUnit (M := R) v, ?_⟩
-  intro g r
-  change (v : R) * (g • r) = (u g : R) ^ Fintype.card G * (g • ((v : R) * r))
-  have h : (v : R) = (u g : R) ^ Fintype.card G * (g • (v : R)) := by
-    rw [hv]
-    calc
-      ∏ h, (u h : R) = ∏ h, (u (g * h) : R) :=
-        (Equiv.prod_comp (Equiv.mulLeft g) (fun h => (u h : R))).symm
-      _ = _ := by simp [hu, Finset.prod_mul_distrib, Finset.smul_prod']
-  rw [smul_mul', ← mul_assoc, ← h]
+  refine ⟨.smulOfUnit (∏ h, u h), fun g r => ?_⟩
+  change ((∏ h, u h : Rˣ) : R) * g • r = _ * g • (((∏ h, u h : Rˣ) : R) * r)
+  rw [smul_mul', ← mul_assoc, Units.coe_prod, Finset.smul_prod', ← Finset.card_univ,
+    ← Finset.prod_const, ← Finset.prod_mul_distrib]
+  simp_rw [← hu]
+  exact congrArg (· * g • r) (Equiv.prod_comp (Equiv.mulLeft g) fun h => (u h : R)).symm

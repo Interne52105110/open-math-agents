@@ -1,45 +1,37 @@
 import OMAStatements.S_mo_507754
 
-open Polynomial
-
 theorem OMA.solution : type_of% @OMA.S_mo_507754.main := by
   intro F _ G _
-  classical
-  let m := Monoid.exponent G
-  have hm : 0 < m := Nat.pos_of_ne_zero Monoid.exponent_ne_zero_of_finite
-  let emb : G ↪ F := ⟨fun g => g.val.val, fun x y h => Subtype.ext (Units.ext h)⟩
-  let roots := (nthRoots m (1 : F)).toFinset
-  have hsub : Finset.univ.map emb ⊆ roots := by
-    intro x hx
-    obtain ⟨g, _, rfl⟩ := Finset.mem_map.mp hx
-    apply Multiset.mem_toFinset.mpr
-    apply (mem_nthRoots hm).mpr
-    exact congrArg (fun t : G => t.val.val) (Monoid.pow_exponent_eq_one g)
-  have hbound : Fintype.card G ≤ m := calc
-    Fintype.card G = (Finset.univ.map emb).card := by simp
-    _ ≤ roots.card := Finset.card_le_card hsub
-    _ ≤ _ := Multiset.toFinset_card_le _
-    _ ≤ m := card_nthRoots _ _
-  have heq : m = Fintype.card G :=
-    Nat.le_antisymm (Nat.le_of_dvd Fintype.card_pos Group.exponent_dvd_card) hbound
-  obtain ⟨t, ht⟩ := Monoid.exists_orderOf_eq_exponent (Monoid.ExponentExists.of_finite (G := G))
-  have ht' : orderOf t = Fintype.card G := ht.trans heq
-  refine ⟨t, ht', fun i => ?_⟩
-  split_ifs with hi
-  · have hall (g : G) : g.val.val ^ i = (1 : F) := by
-      exact congrArg (fun t : G => t.val.val)
-        (orderOf_dvd_iff_pow_eq_one.mp ((orderOf_dvd_card (x := g)).trans hi))
-    simp [hall]
-  · have hn : t.val.val ^ i ≠ (1 : F) := by
+  obtain ⟨t, ht⟩ := IsCyclic.exists_generator (α := G)
+  have hord : orderOf t = Fintype.card G := by
+    rw [← Nat.card_eq_fintype_card]
+    exact orderOf_eq_card_of_forall_mem_zpowers ht
+  refine ⟨t, hord, ?_⟩
+  intro i
+  by_cases hdvd : Fintype.card G ∣ i
+  · rw [if_pos hdvd]
+    have h1 : ∀ g : G, (g.val.val : F) ^ i = 1 := by
+      intro g
+      obtain ⟨c, rfl⟩ := hdvd
+      have h2 : g ^ (Fintype.card G * c) = 1 := by rw [pow_mul, pow_card_eq_one, one_pow]
+      have h3 := congrArg (fun x : G => (x.val.val : F)) h2
+      simpa using h3
+    rw [Finset.sum_congr rfl (fun g _ => h1 g)]
+    simp
+  · rw [if_neg hdvd]
+    let f : G →* F := ((Units.coeHom F).comp G.subtype).comp (powMonoidHom i)
+    have hf : f ≠ 1 := by
       intro h
-      have hti : t ^ i = 1 := Subtype.ext (Units.ext h)
-      exact hi (ht' ▸ (orderOf_dvd_of_pow_eq_one hti))
-    let S : F := ∑ g : G, g.val.val ^ i
-    have hinv : t.val.val ^ i * S = S := by
-      calc
-        t.val.val ^ i * S = ∑ g : G, ((t*g).val.val : F) ^ i := by
-          simp [S, Finset.mul_sum, mul_pow]
-        _ = S := Equiv.sum_comp (Equiv.mulLeft t) (fun g : G => g.val.val ^ i)
-    change S = 0
-    exact (mul_eq_zero.mp (show (t.val.val ^ i - 1) * S = 0 by linear_combination hinv)).resolve_left
-      (sub_ne_zero.mpr hn)
+      have h1 : f t = 1 := by rw [h]; rfl
+      have h2 : ((t ^ i : G).val.val : F) = 1 := h1
+      have h3 : t ^ i = 1 := by
+        apply Subtype.ext
+        apply Units.ext
+        simpa using h2
+      exact hdvd (hord ▸ orderOf_dvd_of_pow_eq_one h3)
+    have hsum := sum_hom_units_eq_zero f hf
+    have h4 : ∀ g : G, f g = (g.val.val : F) ^ i := by
+      intro g
+      simp [f]
+    rw [← hsum]
+    exact Finset.sum_congr rfl (fun g _ => (h4 g).symm)

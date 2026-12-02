@@ -1,33 +1,30 @@
 import OMAStatements.S_mo_140084
+import Mathlib
 
-open OMA.S_mo_140084
+open OMA.S_mo_140084 Real
 
-private lemma principalFract (x : ℝ) : F x = (Int.fract (α := ℝ) x : ℂ) := by
-  let z : ℂ := ((Real.pi : ℂ) - 2 * Real.pi * (Int.fract (α := ℝ) x : ℂ)) * Complex.I
-  have hz : z.im = Real.pi - 2 * Real.pi * Int.fract x := by
-    simp [z]
-  have hlo : -Real.pi < z.im := by
-    rw [hz]
-    nlinarith [mul_lt_mul_of_pos_left (Int.fract_lt_one x) Real.pi_pos]
-  have hhi : z.im ≤ Real.pi := by
-    rw [hz]
-    nlinarith [mul_nonneg Real.pi_pos.le (Int.fract_nonneg x)]
-  have hexp : Complex.exp z = -Complex.exp (-2 * Complex.I * Real.pi * x) := by
-    have heq : z = (Real.pi : ℂ) * Complex.I +
-        ((-2 * Complex.I * Real.pi * x) + (⌊x⌋ : ℂ) * (2 * Real.pi * Complex.I)) := by
-      simp only [z, Int.fract, Complex.ofReal_sub, Complex.ofReal_intCast]
-      ring
-    rw [heq, Complex.exp_add, Complex.exp_add, Complex.exp_pi_mul_I,
-      Complex.exp_int_mul_two_pi_mul_I, mul_one, neg_one_mul]
-  rw [F, ← hexp, Complex.log_exp hlo hhi]
-  have hp : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  have hIz : Complex.I * z = -((Real.pi : ℂ) - 2 * Real.pi * (Int.fract (α := ℝ) x : ℂ)) := by
-    dsimp only [z]
-    linear_combination ((Real.pi : ℂ) - 2 * Real.pi * (Int.fract (α := ℝ) x : ℂ)) * Complex.I_mul_I
-  rw [hIz]
-  field_simp
-  ring
+/-!
+`F x` is the fractional part of `x` for every real `x`: `-exp (-2πi x) = exp (i (π - 2π {x}))`, and
+`π - 2π {x}` lies in `(-π, π]`, so the principal logarithm is `i (π - 2π {x})`.
+-/
 
 theorem OMA.solution : type_of% @OMA.S_mo_140084.main := by
   intro a b f
-  simp only [principalFract]
+  have h : ∀ x : ℝ, F x = ((Int.fract x : ℝ) : ℂ) := fun x => by
+    have hf := Int.fract_nonneg x
+    have hf' := Int.fract_lt_one x
+    have hx : (x : ℂ) = (⌊x⌋ : ℂ) + ((Int.fract x : ℝ) : ℂ) := by
+      exact_mod_cast (Int.floor_add_fract x).symm
+    have e : -Complex.exp (-2 * Complex.I * π * x) =
+        Complex.exp (((π - 2 * π * Int.fract x : ℝ) : ℂ) * Complex.I) := by
+      rw [← mul_neg_one, ← Complex.exp_pi_mul_I, ← Complex.exp_add]
+      refine Complex.exp_eq_exp_iff_exists_int.2 ⟨-⌊x⌋, ?_⟩
+      push_cast
+      linear_combination (-2 * (π : ℂ) * Complex.I) * hx
+    have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 pi_ne_zero
+    rw [F, e, Complex.log_exp (by simp; nlinarith [pi_pos]) (by simp; nlinarith [pi_pos]),
+      mul_comm, mul_assoc, Complex.I_mul_I]
+    push_cast
+    field_simp
+    ring
+  simp only [h]

@@ -1,0 +1,13 @@
+import OMAStatements.S_mo_56749
+import Mathlib
+
+/-! If `t = a + b` with `a ≤ m` and `b ≤ n` then `t ≤ m + n`; conversely take `a = min t m` and
+`b = t - a`. -/
+
+theorem OMA.solution : type_of% @OMA.S_mo_56749.main := by
+  intro m n t
+  constructor
+  · rintro ⟨a, b, ha, hb, rfl⟩
+    omega
+  · intro h
+    exact ⟨min t m, t - min t m, by omega, by omega, by omega⟩
